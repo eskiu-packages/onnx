@@ -4,7 +4,13 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
-## [0.2.4] - 2026-11-26
+## [0.2.5] - 2026-12-24
+
+### Changed
+
+- Depends on gpu 0.8.1.
+
+## [0.2.4]
 
 ### Changed
 

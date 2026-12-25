@@ -111,7 +111,7 @@ onnx: input 'x' is int64, the model wants float
 In an Eskiu package (Eskiu 0.15.1 or newer, for gpu 0.7.1):
 
 ```bash
-eskiuc add onnx --git https://github.com/eskiu-packages/onnx --rev v0.2.4
+eskiuc add onnx --git https://github.com/eskiu-packages/onnx --rev v0.2.5
 eskiuc build
 ```
 
