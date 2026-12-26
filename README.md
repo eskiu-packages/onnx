@@ -17,7 +17,7 @@
 
 <p align="center">
   <a href="https://github.com/eskiu-packages/onnx/actions/workflows/ci.yml?query=branch%3Adevelop"><img src="https://github.com/eskiu-packages/onnx/actions/workflows/ci.yml/badge.svg?branch=develop" alt="CI"></a>
-  <img src="https://img.shields.io/badge/version-0.2.4-6448d4" alt="Version 0.2.4">
+  <img src="https://img.shields.io/badge/version-0.2.6-6448d4" alt="Version 0.2.6">
   <img src="https://img.shields.io/badge/ONNX%20Runtime-1.31-orange" alt="ONNX Runtime 1.31">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
@@ -108,10 +108,10 @@ onnx: input 'x' is int64, the model wants float
 
 ## Install
 
-In an Eskiu package (Eskiu 0.15.1 or newer, for gpu 0.7.1):
+In an Eskiu package (Eskiu 0.15.1 or newer, for gpu 0.8.2):
 
 ```bash
-eskiuc add onnx --git https://github.com/eskiu-packages/onnx --rev v0.2.5
+eskiuc add onnx --git https://github.com/eskiu-packages/onnx --rev v0.2.6
 eskiuc build
 ```
 

@@ -6,11 +6,17 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.2.6] - 2026-12-25
+
+### Changed
+
+- Depends on gpu 0.8.2.
+
 ### Fixed
 
 - A model whose input has no shape takes any tensor; it only took scalars.
 
-## [0.2.5] - 2026-12-24
+## [0.2.5]
 
 ### Changed
 

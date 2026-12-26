@@ -1,6 +1,6 @@
 [package]
 name = "onnx"
-version = "0.2.5"
+version = "0.2.6"
 main = "examples/classify.esk"
 
 [deps]
