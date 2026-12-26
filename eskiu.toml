@@ -4,7 +4,7 @@ version = "0.2.6"
 main = "examples/classify.esk"
 
 [deps]
-gpu = { git = "https://github.com/eskiu-packages/gpu", rev = "v0.8.1" }
+gpu = { git = "https://github.com/eskiu-packages/gpu", rev = "v0.8.2" }
 
 # ONNX Runtime's release archives (Microsoft's binaries from its NuGet package, in the layout
 # of its former GitHub releases), fetched by eskiuc build / run / test / fetch.
