@@ -4,6 +4,12 @@ All notable changes to this package are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- A model whose input has no shape takes any tensor; it only took scalars.
+
 ## [0.2.5] - 2026-12-24
 
 ### Changed

@@ -221,6 +221,8 @@ string _onnx_check_input(*OnnxInfo info, *OnnxTensor t) {
             onnx_type_name(t.type), onnx_type_name(info.type));
         return _onnx_err.data;
     }
+    // No shape: a scalar, or a model that does not say, which ONNX Runtime checks itself.
+    if (info.shape.size == 0) return null;
     bool ok = info.shape.size == t.shape.size;
     if (ok) {
         for (i in 0..info.shape.size) {

@@ -49,8 +49,23 @@ Result<int, string> run() {
     return Ok<int, string>(0);
 }
 
+// A model that gives its input no shape takes any.
+Result<int, string> no_rank() {
+    OnnxSession s = onnx_session("tests/data/norank.onnx", null)?;
+    defer s.release();
+    float[3] d = {1.0, 2.0, 3.0};
+    int64[2] shape = {1, 3};
+    OnnxTensor x = onnx_tensor_f32(&d[0], &shape[0], 2)?;
+    defer x.release();
+    string[1] names = {"x"};
+    List<OnnxTensor> out = s.run(&names[0], &x, 1, null, 0)?;
+    defer onnx_tensors_free(&out);
+    return Ok<int, string>(0);
+}
+
 int main() {
     Result<int, string> r = run();
+    if (r.ok) r = no_rank();
     if (!r.ok) {
         printf("FAIL: %s\n", r.error);
         return 1;

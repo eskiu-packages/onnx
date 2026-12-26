@@ -129,7 +129,7 @@ struct OnnxInfo {
 ```
 
 One model input or output: its name, element type and shape (-1 for a
-dynamic dimension). type is ONNX_UNDEFINED for a value that is not a tensor.
+dynamic dimension; empty for a scalar, or when the model does not say). type is ONNX_UNDEFINED for a value that is not a tensor.
 
 ### OnnxSession
 
