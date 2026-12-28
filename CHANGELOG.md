@@ -6,6 +6,11 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- `onnx_image_resize_pillow_box` returns null for a box of no width or height, as documented,
+  and `onnx_image_crop_pillow` does for one too large for an int.
+
 ## [0.2.6] - 2026-12-25
 
 ### Changed

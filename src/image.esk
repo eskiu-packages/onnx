@@ -410,7 +410,7 @@ void _onnx_pil_vpass(*uint8 src, int sw, *uint8 dst, int nh, *int bounds, *int k
     if (rgba == null || w <= 0 || h <= 0 || nw <= 0 || nh <= 0) return null;
     int kind = filter & 255;
     if (_onnx_pil_support(kind) == 0.0 || (filter & ~(255 | ONNX_PILLOW_13)) != 0) return null;
-    if (x0 < 0.0 || y0 < 0.0 || x1 > (float)w || y1 > (float)h || x1 < x0 || y1 < y0) return null;
+    if (x0 < 0.0 || y0 < 0.0 || x1 > (float)w || y1 > (float)h || x1 <= x0 || y1 <= y0) return null;
     bool need_h = nw != w || x0 != 0.0 || x1 != (float)nw;
     bool need_v = nh != h || y0 != 0.0 || y1 != (float)nh;
     bool hfirst = true;
@@ -496,10 +496,10 @@ int onnx_round_even(double v) {
     int t = onnx_round_even(y0);
     int r = onnx_round_even(x1);
     int b = onnx_round_even(y1);
-    int rw = r - l;
-    int rh = b - t;
-    if (rw < 0) rw = 0;
-    if (rh < 0) rh = 0;
+    int64 wide = (int64)r - (int64)l;
+    int64 high = (int64)b - (int64)t;
+    int rw = wide <= 0 || wide > 2147483647 ? 0 : (int)wide;
+    int rh = high <= 0 || high > 2147483647 ? 0 : (int)high;
     if (cw != null) *cw = rw;
     if (ch != null) *ch = rh;
     return onnx_image_crop(rgba, w, h, l, t, rw, rh, ONNX_BORDER_ZERO);
