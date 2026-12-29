@@ -142,6 +142,21 @@ def half():
     raw("half_y.bin", run(path, {"x": x})[0])
 
 
+def texts():
+    # A text output, a sequence of tensors and a plain output, as scikit-learn's classifiers
+    # converted with ZipMap have.
+    x = helper.make_tensor_value_info("x", TensorProto.FLOAT, [None])
+    y = helper.make_tensor_value_info("y", TensorProto.FLOAT, [None])
+    labels = helper.make_tensor_value_info("labels", TensorProto.STRING, [3])
+    seq = helper.make_tensor_sequence_value_info("list", TensorProto.FLOAT, None)
+    nodes = [
+        helper.make_node("Constant", [], ["labels"], value_strings=["uno", "d\u00f3s", ""]),
+        helper.make_node("Identity", ["x"], ["y"]),
+        helper.make_node("SequenceConstruct", ["x"], ["list"]),
+    ]
+    save(model_of(nodes, [x], [labels, y, seq], name="texts"), os.path.join(DATA, "texts.onnx"))
+
+
 def resize():
     # x float[1, C, H, W], sizes int64[4] -> bilinear resize with half-pixel centers,
     # the reference for <onnx/image>'s image_resize.
@@ -208,6 +223,7 @@ def main():
     dynamic()
     multi()
     half()
+    texts()
     resize()
     colors()
     sample()

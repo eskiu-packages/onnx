@@ -21,6 +21,7 @@ import <io>;
 import <mem>;
 import <string>;
 import <list>;
+import <atomic>;
 import <result>;
 import <env>;
 import <onnx/raw>;
@@ -115,18 +116,28 @@ struct OnnxTensor {
     *void data;
 }
 
-String _onnx_err;
+// Error texts: each error takes the next of these, so an error on one thread leaves the text
+// of another thread's alone. A text lasts until 16 more errors.
+String[16] _onnx_errs;
+int _onnx_err_next;
+
+*String _onnx_err() {
+    *String s = &_onnx_errs[atomic_fetch_add(&_onnx_err_next, 1) & 15];
+    String_clear(s);
+    return s;
+}
+
 *OrtEnv _onnx_env_handle;
 int _onnx_log_level = 3;
 
 string _onnx_fail(string what, string detail) {
-    String_clear(&_onnx_err);
-    String_append(&_onnx_err, what);
+    *String err = _onnx_err();
+    String_append(err, what);
     if (detail != null) {
-        String_append(&_onnx_err, ": ");
-        String_append(&_onnx_err, detail);
+        String_append(err, ": ");
+        String_append(err, detail);
     }
-    return _onnx_err.data;
+    return err.data;
 }
 
 // null when the call succeeded; else the message, and the status is released.
@@ -150,17 +161,22 @@ void onnx_set_log_level(int level) {
 
 // The environment shared by every session, created on first use.
 Result<*OrtEnv, string> onnx_env() {
-    if (_onnx_env_handle != null) return Ok<*OrtEnv, string>(_onnx_env_handle);
+    *OrtEnv made = (*OrtEnv)atomic_load_ptr((**void)&_onnx_env_handle);
+    if (made != null) return Ok<*OrtEnv, string>(made);
     if (ort_api() == null) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: ONNX Runtime %s does not provide API version %d (1.%d or newer is needed)",
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: ONNX Runtime %s does not provide API version %d (1.%d or newer is needed)",
             ort_version_string(), (int)ORT_API_MIN_VERSION, (int)ORT_API_MIN_VERSION);
-        return Err<*OrtEnv, string>(_onnx_err.data);
+        return Err<*OrtEnv, string>(err.data);
     }
     *OrtEnv env = null;
     string e = _onnx_status(ort_CreateEnv((OrtLoggingLevel)_onnx_log_level, "eskiu", &env), "onnx: CreateEnv");
     if (e != null) return Err<*OrtEnv, string>(e);
-    _onnx_env_handle = env;
+    // two threads may get here at once: the first one's stays
+    if (!atomic_cas_ptr((**void)&_onnx_env_handle, null, (*void)env)) {
+        ort_ReleaseEnv(env);
+        env = (*OrtEnv)atomic_load_ptr((**void)&_onnx_env_handle);
+    }
     return Ok<*OrtEnv, string>(env);
 }
 
@@ -491,10 +507,10 @@ string _onnx_set_options(*OrtSessionOptions so, *OnnxOptions o, *int used) {
         String have;
         defer String_free(&have);
         onnx_providers(&have);
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: this ONNX Runtime %s has no %s provider (it has: %s)",
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: this ONNX Runtime %s has no %s provider (it has: %s)",
             ort_version_string(), onnx_provider_name(p), (string)have.data);
-        return _onnx_err.data;
+        return err.data;
     }
     e = _onnx_append_provider(so, o, p);
     if (e != null) {

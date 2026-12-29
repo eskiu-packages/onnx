@@ -750,6 +750,15 @@ Result<OnnxTensor, string> OnnxSession_run1(*OnnxSession self, *OnnxTensor input
 
 Runs a model with one input and returns its first output.
 
+### OnnxTensor_text
+
+```eskiu
+Result<int, string> OnnxTensor_text(*OnnxTensor self, uint64 i, String* out)
+```
+
+Appends element i of a tensor of strings (UTF-8) to out; an error when the tensor holds
+something else or has no element i.
+
 ### onnx_tensor
 
 ```eskiu

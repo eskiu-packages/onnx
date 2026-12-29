@@ -114,6 +114,30 @@ Result<int, string> empty_batch() {
     return Ok<int, string>(0);
 }
 
+// Text outputs, and one that is a sequence of tensors.
+Result<int, string> texts() {
+    OnnxSession s = onnx_session("tests/data/texts.onnx", null)?;
+    defer s.release();
+    int64[1] shape = {2};
+    OnnxTensor x = onnx_tensor(ONNX_FLOAT, null, &shape[0], 1)?;
+    defer x.release();
+    string[1] names = {"x"};
+    string[2] outs = {"labels", "y"};
+    List<OnnxTensor> r = s.run(&names[0], &x, 1, &outs[0], 2)?;
+    defer onnx_tensors_free(&r);
+    String all;
+    defer all.free();
+    for (i in 0..3) {
+        r.data[0].text((uint64)i, &all)?;
+        all.push('|');
+    }
+    if (strcmp(all.data, "uno|d\xC3\xB3s||") != 0) return Err<int, string>("wrong texts");
+    if (r.data[0].text(3, &all).ok || r.data[1].text(0, &all).ok) return Err<int, string>("a text that is not there");
+    Result<List<OnnxTensor>, string> every = s.run(&names[0], &x, 1, null, 0);
+    if (every.ok || strstr(every.error, "output 'list': not a tensor") == null) return Err<int, string>("a sequence as a tensor");
+    return Ok<int, string>(0);
+}
+
 int main() {
     expect(missing_file(), "no_such_model.onnx");
     expect(bad_bytes(), "cannot load model");
@@ -130,6 +154,11 @@ int main() {
     Result<int, string> e = empty_batch();
     if (!e.ok) {
         printf("empty batch: %s\n", e.error);
+        failures++;
+    }
+    Result<int, string> t = texts();
+    if (!t.ok) {
+        printf("texts: %s\n", t.error);
         failures++;
     }
     if (failures > 0) return 1;

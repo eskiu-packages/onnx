@@ -199,27 +199,27 @@ int OnnxSession_output_index(*OnnxSession self, string name) {
 }
 
 string _onnx_no_such(string kind, string name, List<OnnxInfo>* l) {
-    String_clear(&_onnx_err);
-    String_appendf(&_onnx_err, "onnx: the model has no %s named '%s' (%ss: ", kind, name == null ? "(null)" : name, kind);
+    *String err = _onnx_err();
+    String_appendf(err, "onnx: the model has no %s named '%s' (%ss: ", kind, name == null ? "(null)" : name, kind);
     for (i in 0..l.size) {
-        if (i > 0) String_append(&_onnx_err, ", ");
-        String_append(&_onnx_err, l.data[i].name.data);
+        if (i > 0) String_append(err, ", ");
+        String_append(err, l.data[i].name.data);
     }
-    String_append(&_onnx_err, ")");
-    return _onnx_err.data;
+    String_append(err, ")");
+    return err.data;
 }
 
 string _onnx_check_input(*OnnxInfo info, *OnnxTensor t) {
     if (t == null || t.value == null) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: input '%s' is an empty tensor", (string)info.name.data);
-        return _onnx_err.data;
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: input '%s' is an empty tensor", (string)info.name.data);
+        return err.data;
     }
     if (info.type != ONNX_UNDEFINED && t.type != info.type) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: input '%s' is %s, the model wants %s", (string)info.name.data,
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: input '%s' is %s, the model wants %s", (string)info.name.data,
             onnx_type_name(t.type), onnx_type_name(info.type));
-        return _onnx_err.data;
+        return err.data;
     }
     // No shape: a scalar, or a model that does not say, which ONNX Runtime checks itself.
     if (info.shape.size == 0) return null;
@@ -230,12 +230,12 @@ string _onnx_check_input(*OnnxInfo info, *OnnxTensor t) {
         }
     }
     if (!ok && info.type != ONNX_UNDEFINED) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: input '%s' has shape ", (string)info.name.data);
-        onnx_shape_text(t.shape.data, t.shape.size, &_onnx_err);
-        String_append(&_onnx_err, ", the model wants ");
-        onnx_shape_text(info.shape.data, info.shape.size, &_onnx_err);
-        return _onnx_err.data;
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: input '%s' has shape ", (string)info.name.data);
+        onnx_shape_text(t.shape.data, t.shape.size, err);
+        String_append(err, ", the model wants ");
+        onnx_shape_text(info.shape.data, info.shape.size, err);
+        return err.data;
     }
     return null;
 }
@@ -252,9 +252,9 @@ Result<List<OnnxTensor>, string> OnnxSession_run(*OnnxSession self, *string name
         if (k < 0) return Err<List<OnnxTensor>, string>(_onnx_no_such("input", names[i], &self.inputs));
         for (j in 0..i) {
             if (strcmp(names[j], names[i]) == 0) {
-                String_clear(&_onnx_err);
-                String_appendf(&_onnx_err, "onnx: input '%s' is given twice", names[i]);
-                return Err<List<OnnxTensor>, string>(_onnx_err.data);
+                *String err = _onnx_err();
+                String_appendf(err, "onnx: input '%s' is given twice", names[i]);
+                return Err<List<OnnxTensor>, string>(err.data);
             }
         }
         string e = _onnx_check_input(&self.inputs.data[k], &inputs[i]);
@@ -266,9 +266,9 @@ Result<List<OnnxTensor>, string> OnnxSession_run(*OnnxSession self, *string name
             if (strcmp(names[i], self.inputs.data[k].name.data) == 0) given = true;
         }
         if (!given) {
-            String_clear(&_onnx_err);
-            String_appendf(&_onnx_err, "onnx: input '%s' is missing", (string)self.inputs.data[k].name.data);
-            return Err<List<OnnxTensor>, string>(_onnx_err.data);
+            *String err = _onnx_err();
+            String_appendf(err, "onnx: input '%s' is missing", (string)self.inputs.data[k].name.data);
+            return Err<List<OnnxTensor>, string>(err.data);
         }
     }
     int m = n_out;
@@ -303,10 +303,10 @@ Result<List<OnnxTensor>, string> OnnxSession_run(*OnnxSession self, *string name
             if (e != null) {
                 String msg;
                 String_append(&msg, e);
-                String_clear(&_onnx_err);
-                String_appendf(&_onnx_err, "onnx: output '%s': %s", out_names[i], (string)msg.data);
+                *String err = _onnx_err();
+                String_appendf(err, "onnx: output '%s': %s", out_names[i], (string)msg.data);
                 String_free(&msg);
-                e = _onnx_err.data;
+                e = err.data;
             }
         }
         if (e == null) List_push(&result, t);
@@ -322,9 +322,9 @@ Result<List<OnnxTensor>, string> OnnxSession_run(*OnnxSession self, *string name
 // Runs a model with one input and returns its first output.
 Result<OnnxTensor, string> OnnxSession_run1(*OnnxSession self, *OnnxTensor input) {
     if (self.inputs.size != 1) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: run1 needs a model with one input; this one has %d", self.inputs.size);
-        return Err<OnnxTensor, string>(_onnx_err.data);
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: run1 needs a model with one input; this one has %d", self.inputs.size);
+        return Err<OnnxTensor, string>(err.data);
     }
     if (self.outputs.size < 1) return Err<OnnxTensor, string>(_onnx_fail("onnx: the model has no outputs", null));
     string[1] names = {self.inputs.data[0].name.data};
@@ -344,7 +344,7 @@ string _onnx_wrap(*OrtValue v, *OnnxTensor t) {
     int is_tensor = 0;
     string e = _onnx_status(ort_IsTensor(v, &is_tensor), "IsTensor");
     if (e != null) return e;
-    if (is_tensor == 0) return "not a tensor";
+    if (is_tensor == 0) return "not a tensor (ask run for the other outputs by name)";
     *OrtTensorTypeAndShapeInfo info = null;
     e = _onnx_status(ort_GetTensorTypeAndShape(v, &info), "GetTensorTypeAndShape");
     if (e != null) return e;
@@ -375,24 +375,42 @@ string _onnx_wrap(*OrtValue v, *OnnxTensor t) {
     return null;
 }
 
+// Appends element i of a tensor of strings (UTF-8) to out; an error when the tensor holds
+// something else or has no element i.
+Result<int, string> OnnxTensor_text(*OnnxTensor self, uint64 i, String* out) {
+    if (self.value == null || self.type != ONNX_STRING) return Err<int, string>(_onnx_fail("onnx: not a tensor of strings", null));
+    if (i >= self.count) return Err<int, string>(_onnx_fail("onnx: no such element", null));
+    uint64 len = 0;
+    string e = _onnx_status(ort_GetStringTensorElementLength(self.value, i, &len), "onnx: GetStringTensorElementLength");
+    if (e != null) return Err<int, string>(e);
+    if (len > 0) {
+        *char text = alloc<char>((int64)len);
+        defer free(text);
+        e = _onnx_status(ort_GetStringTensorElement(self.value, len, i, (*void)text), "onnx: GetStringTensorElement");
+        if (e != null) return Err<int, string>(e);
+        out.append_bytes(text, (int64)len);
+    }
+    return Ok<int, string>(0);
+}
+
 // A new tensor of the given element type and shape, with its elements copied from
 // data, or zero when data is null. shape has rank dimensions, none negative.
 Result<OnnxTensor, string> onnx_tensor(int type, *void data, *int64 shape, int rank) {
     onnx_env()?;
     int size = onnx_type_size(type);
     if (size == 0) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: cannot make a tensor of %s", onnx_type_name(type));
-        return Err<OnnxTensor, string>(_onnx_err.data);
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: cannot make a tensor of %s", onnx_type_name(type));
+        return Err<OnnxTensor, string>(err.data);
     }
     if (rank < 0 || (rank > 0 && shape == null)) return Err<OnnxTensor, string>(_onnx_fail("onnx: bad shape", null));
     uint64 count = 1;
     for (i in 0..rank) {
         if (shape[i] < 0) {
-            String_clear(&_onnx_err);
-            String_append(&_onnx_err, "onnx: a tensor shape cannot have a negative dimension: ");
-            onnx_shape_text(shape, rank, &_onnx_err);
-            return Err<OnnxTensor, string>(_onnx_err.data);
+            *String err = _onnx_err();
+            String_append(err, "onnx: a tensor shape cannot have a negative dimension: ");
+            onnx_shape_text(shape, rank, err);
+            return Err<OnnxTensor, string>(err.data);
         }
         count = count * (uint64)shape[i];
     }
@@ -425,9 +443,9 @@ Result<OnnxTensor, string> onnx_tensor_view(int type, *void data, *int64 shape, 
     onnx_env()?;
     int size = onnx_type_size(type);
     if (size == 0 || type == ONNX_STRING) {
-        String_clear(&_onnx_err);
-        String_appendf(&_onnx_err, "onnx: cannot make a tensor view of %s", onnx_type_name(type));
-        return Err<OnnxTensor, string>(_onnx_err.data);
+        *String err = _onnx_err();
+        String_appendf(err, "onnx: cannot make a tensor view of %s", onnx_type_name(type));
+        return Err<OnnxTensor, string>(err.data);
     }
     if (data == null || rank < 0 || (rank > 0 && shape == null)) return Err<OnnxTensor, string>(_onnx_fail("onnx: bad tensor view", null));
     uint64 count = 1;

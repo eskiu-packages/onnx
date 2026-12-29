@@ -28,6 +28,19 @@ with no copy; the buffer must outlive the tensor. After a run, `t.f32()` (or `f1
 tensor holds another type; `t.at(i)` reads any numeric element as a `double`; `t.dim(i)`,
 `t.rank()` and `t.len()` give the shape; `t.argmax()` the index of the largest element.
 
+A tensor of strings (`ONNX_STRING`) is read with `t.text(i, &out)`, which appends element `i`.
+`run` returns tensors only. A model with another kind of output, such as the sequence of maps a
+scikit-learn classifier converted with ZipMap gives, runs when `outputs` names the ones that are
+tensors:
+
+```eskiu
+string[1] outs = {"output_label"};
+List<OnnxTensor> r = s.run(&names[0], &x, 1, &outs[0], 1)?;
+```
+
+`skl2onnx` leaves the maps out, and gives the probabilities as a tensor, with
+`options={"zipmap": False}`.
+
 `float16` elements are `uint16` bits. `onnx_f32_to_f16` and `onnx_f16_to_f32` convert them,
 rounding to nearest even.
 
